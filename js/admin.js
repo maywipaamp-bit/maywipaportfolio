@@ -323,11 +323,42 @@ window.ADMIN = true;
     host.querySelectorAll('.client-cell').forEach((cell) => {
       const id = +cell.dataset.clientId;
       const c = clients.find(x => x.id === id);
-      tagFor(cell, () => clientForm(c), () => confirmDel(c.name, async () => { await api.del('api.php?r=clients&id=' + id); reloadPortfolio(); }));
-      addReorder(cell.querySelector('.edit-tag'), 'clients', clients, clients.findIndex(x => x.id === id));
+      const idx = clients.findIndex(x => x.id === id);
+      const more = document.createElement('button');
+      more.type = 'button'; more.className = 'more-btn'; more.textContent = '⋯'; more.title = 'จัดการ';
+      more.addEventListener('click', (e) => {
+        e.stopPropagation(); e.preventDefault();
+        openActMenu(more, [
+          { label: '✏️ แก้ไข', fn: () => clientForm(c) },
+          { label: '↑ เลื่อนขึ้น', disabled: idx === 0, fn: () => moveItem('clients', clients, idx, idx - 1) },
+          { label: '↓ เลื่อนลง', disabled: idx === clients.length - 1, fn: () => moveItem('clients', clients, idx, idx + 1) },
+          { label: '🗑 ลบ', danger: true, fn: () => confirmDel(c.name, async () => { await api.del('api.php?r=clients&id=' + id); reloadPortfolio(); }) },
+        ]);
+      });
+      cell.append(more);
     });
     addButton(host, '+ เพิ่มลูกค้า', () => clientForm(null));
   }
+  function openActMenu(anchor, items) {
+    closeActMenu();
+    const m = document.createElement('div');
+    m.className = 'act-menu';
+    items.forEach((it) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'act-item' + (it.danger ? ' danger' : '');
+      b.textContent = it.label; if (it.disabled) b.disabled = true;
+      b.addEventListener('click', (e) => { e.stopPropagation(); closeActMenu(); if (!it.disabled) it.fn(); });
+      m.append(b);
+    });
+    document.body.append(m);
+    const r = anchor.getBoundingClientRect();
+    let left = r.right - 152; if (left < 8) left = 8;
+    let top = r.bottom + 6;
+    if (top + m.offsetHeight > window.innerHeight - 8) top = r.top - m.offsetHeight - 6;
+    m.style.left = left + 'px'; m.style.top = Math.max(8, top) + 'px';
+    setTimeout(() => document.addEventListener('click', closeActMenu, { once: true }), 0);
+  }
+  function closeActMenu() { document.querySelectorAll('.act-menu').forEach((n) => n.remove()); }
   function addReorder(container, resource, arr, idx) {
     if (!container) return;
     const mk = (label, disabled, delta) => {
@@ -436,7 +467,7 @@ window.ADMIN = true;
       title: c ? 'แก้ไขช่องทางติดต่อ' : 'เพิ่มช่องทางติดต่อ',
       fields: [
         { name: 'grp', label: 'กลุ่ม', type: 'select', options: [
-          { value: 'contact', label: 'ติดต่อ' }, { value: 'social', label: 'โซเชียล' }] },
+          { value: 'contact', label: 'ติดต่อ' }, { value: 'social', label: 'โซเชียล (งาน)' }, { value: 'social_personal', label: 'โซเชียล (ส่วนตัว)' }] },
         { name: 'icon', label: 'ไอคอน', type: 'select', options: window.CONTACT_ICONS.map(i => ({ value: i, label: i })) },
         { name: 'label', label: 'ป้ายกำกับ', type: 'text', hint: 'เช่น อีเมล, LINE ID' },
         { name: 'value', label: 'ค่าที่แสดง', type: 'text' },

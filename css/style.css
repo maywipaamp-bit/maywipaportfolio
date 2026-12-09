@@ -34,7 +34,7 @@ img{display:block;max-width:100%}
 /* header */
 .header{padding:24px 20px 18px;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;text-align:center}
 .avatar{width:104px;height:104px;flex:none;border:3px solid var(--accent);border-radius:50%;object-fit:cover;background:#eef5ff;margin-bottom:5px}
-.name{font-size:20px;font-weight:700;letter-spacing:-0.01em}
+.name{font-size:20px;font-weight:700;letter-spacing:-0.01em;margin:0;line-height:1.2}
 .bio{margin:0;font-size:13px;line-height:1.7;color:var(--muted);max-width:320px;white-space:pre-line}
 
 /* tabs */
@@ -340,3 +340,28 @@ body.admin .edit-tag{display:flex}
 .ws-dots{position:static;display:flex;justify-content:center;gap:6px;padding:12px 0 2px;background:#fff}
 .ws-dots .dot{width:6px;height:6px;border-radius:50%;background:#cdd9ec;transition:all .2s}
 .ws-dots .dot.active{width:6px;height:6px;background:var(--primary)}
+
+
+/* ลูกค้า: หน้าจริง เมาส์ชี้โลโก้ = เห็นชื่อ (cursor เป็นตัวช่วยบอก) */
+.client-cell{cursor:default}
+/* ปุ่ม ⋯ จัดการ (เฉพาะหน้า admin) + เมนูให้เลือก */
+.more-btn{position:absolute;top:1px;right:1px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.94);color:var(--body);font-size:16px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 5px rgba(20,40,80,.14)}
+body.admin .more-btn{display:flex}
+.more-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.act-menu{position:fixed;z-index:1000;min-width:150px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(20,40,80,.20);padding:6px;display:flex;flex-direction:column;gap:2px}
+.act-item{display:block;width:100%;text-align:left;border:0;background:none;font-family:inherit;font-size:14px;color:var(--body);padding:10px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.act-item:hover:not(:disabled){background:var(--chip);color:var(--primary)}
+.act-item:disabled{opacity:.4;cursor:default}
+.act-item.danger{color:#c0392b}
+.act-item.danger:hover:not(:disabled){background:#fdecea;color:#c0392b}
+
+/* โซเชียล: สลับ งาน | ส่วนตัว แบบข้อความเล็กต่อท้ายหัวข้อ */
+.social-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.social-seg{font-size:12px;color:var(--muted);white-space:nowrap}
+.social-seg::before{content:'[';margin-right:3px}
+.social-seg::after{content:']';margin-left:3px}
+.social-seg .seg-btn{border:0;background:none;font-family:inherit;font-size:12px;color:var(--muted);padding:0 3px;cursor:pointer;line-height:1}
+.social-seg .seg-btn:hover{color:var(--primary)}
+.social-seg .seg-btn.active{color:var(--primary);font-weight:700}
+.social-seg .seg-sep{color:var(--muted)}
+.social-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}

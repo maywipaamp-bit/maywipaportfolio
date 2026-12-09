@@ -22,15 +22,17 @@
     instagram: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.2" cy="6.8" r="0.6" fill="#1877f2"></circle></svg>',
     facebook: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>',
     tiktok: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" stroke-linecap="round"><path d="M9 12a4 4 0 104 4V4c.5 2.5 2.5 4.5 5 5"></path></svg>',
+    fastwork: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M3 13h18"></path></svg>',
   };
-  window.CONTACT_ICONS = ['mail', 'phone', 'line', 'instagram', 'facebook', 'tiktok'];
+  window.CONTACT_ICONS = ['mail', 'phone', 'line', 'instagram', 'facebook', 'tiktok', 'fastwork'];
   window.SERVICE_ICONS = ['document', 'table', 'chart'];
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // image or dashed placeholder
-  function media(url, cls, placeholder) {
-    if (url) return `<div class="${cls}"><img src="${esc(asset(url))}" alt="" loading="lazy" decoding="async"></div>`;
+  function media(url, cls, placeholder, alt) {
+    const a = esc(alt || placeholder || '');
+    if (url) return `<div class="${cls}"><img src="${esc(asset(url))}" alt="${a}" loading="lazy" decoding="async"></div>`;
     return `<div class="${cls} slot">${esc(placeholder || '')}</div>`;
   }
 
@@ -69,7 +71,7 @@
       : `<div class="avatar slot">รูปโปรไฟล์</div>`;
     host.innerHTML = `
       ${avatar}
-      <span class="name">${esc(p.name)}</span>
+      <h1 class="name">${esc(p.name)}</h1>
       <p class="bio">${esc(p.bio)}</p>
       ${ADMIN ? `<div class="edit-controls"><button class="btn btn-ghost btn-sm" data-edit="profile">แก้ไขโปรไฟล์</button></div>` : ''}`;
     const foot = document.getElementById('footer');
@@ -131,11 +133,13 @@
     const grid = div('works-grid');
     DATA.works.forEach((w, i) => {
       if (state.workCat !== 'all' && w.category !== state.workCat) return;
+      const tag = ADMIN ? 'div' : 'a';
+      const href = ADMIN ? '' : ` href="${esc(BASE)}work/${w.id}"`;
       const cell = frag(`
-        <div class="work-cell editable" data-work-id="${w.id}">
-          ${media(w.thumb, 'work-thumb', 'ผลงาน ' + (i + 1))}
-        </div>`).firstElementChild;
-      cell.addEventListener('click', () => openWorkScreen(w));
+        <${tag} class="work-cell editable" data-work-id="${w.id}"${href}>
+          ${media(w.thumb, 'work-thumb', 'ผลงาน ' + (i + 1), w.title)}
+        </${tag}>`).firstElementChild;
+      cell.addEventListener('click', (e) => { if (!ADMIN) e.preventDefault(); openWorkScreen(w); });
       grid.append(cell);
     });
     wrap.append(grid);
@@ -250,8 +254,8 @@
     const grid = div('clients-grid');
     DATA.clients.forEach((c) => {
       grid.append(frag(`
-        <div class="client-cell editable" data-client-id="${c.id}">
-          ${media(c.logo, 'client-logo', 'โลโก้')}
+        <div class="client-cell editable" data-client-id="${c.id}" title="${(c.name||'').replace(/"/g,'&quot;')}">
+          ${media(c.logo, 'client-logo', 'โลโก้')}
         </div>`));
     });
     wrap.append(grid);
@@ -304,23 +308,59 @@
   }
 
   // ---------- contact ----------
+  function contactRow(c) {
+    const tag = ADMIN ? 'div' : 'a';
+    return frag(`
+      <${tag} class="contact-row editable" data-contact-id="${c.id}" ${ADMIN ? '' : `href="${esc(c.href)}"`}>
+        ${ICONS[c.icon] || ICONS.mail}
+        <div class="contact-text"><span class="contact-label">${esc(c.label)}</span><span class="contact-value">${esc(c.value)}</span></div>
+      </${tag}>`).firstElementChild;
+  }
   function contactView() {
     const wrap = div('contact-wrap');
-    const groups = [['contact', 'ติดต่อ'], ['social', 'โซเชียล']];
-    groups.forEach(([g, label], gi) => {
-      const rows = DATA.contacts.filter((c) => c.grp === g);
-      if (!rows.length && !ADMIN) return;
-      wrap.append(frag(`<span class="section-label${gi ? ' contact-social-label' : ''}">${label}</span>`));
-      rows.forEach((c) => {
-        const tag = ADMIN ? 'div' : 'a';
-        const row = frag(`
-          <${tag} class="contact-row editable" data-contact-id="${c.id}" ${ADMIN ? '' : `href="${esc(c.href)}"`}>
-            ${ICONS[c.icon] || ICONS.mail}
-            <div class="contact-text"><span class="contact-label">${esc(c.label)}</span><span class="contact-value">${esc(c.value)}</span></div>
-          </${tag}>`).firstElementChild;
-        wrap.append(row);
-      });
-    });
+    const by = (g) => DATA.contacts.filter((c) => c.grp === g);
+
+    // โหมดแอดมิน: โชว์ทุกกลุ่มเรียงกัน แก้ไข/เพิ่มได้ทุกกลุ่ม (ซ่อนหัวข้อของกลุ่มที่ยังไม่มีรายการ)
+    if (ADMIN) {
+      [['contact', 'ติดต่อ'], ['social', 'โซเชียล (งาน)'], ['social_personal', 'โซเชียล (ส่วนตัว)']]
+        .forEach(([g, label], gi) => {
+          const items = by(g);
+          if (!items.length) return;
+          wrap.append(frag(`<span class="section-label${gi ? ' contact-social-label' : ''}">${label}</span>`));
+          items.forEach((c) => wrap.append(contactRow(c)));
+        });
+      return wrap;
+    }
+
+    // หน้าจริง: ช่องทางติดต่อแสดงเสมอ
+    const contact = by('contact');
+    if (contact.length) {
+      wrap.append(frag(`<span class="section-label">ติดต่อ</span>`));
+      contact.forEach((c) => wrap.append(contactRow(c)));
+    }
+
+    // โซเชียล: สลับ งาน | ส่วนตัว (ค่าเริ่มต้น = งาน)
+    const work = by('social');
+    const personal = by('social_personal');
+    if (work.length || personal.length) {
+      const head = frag(`<div class="social-head"><span class="section-label contact-social-label">โซเชียล</span></div>`).firstElementChild;
+      const list = div('social-list');
+      if (work.length && personal.length) {
+        const seg = frag(`<span class="social-seg"><button class="seg-btn active" data-side="social">งาน</button><span class="seg-sep">|</span><button class="seg-btn" data-side="social_personal">ส่วนตัว</button></span>`).firstElementChild;
+        const paint = (side) => { list.innerHTML = ''; by(side).forEach((c) => list.append(contactRow(c))); };
+        seg.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
+          seg.querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          paint(b.dataset.side);
+        }));
+        head.append(seg);
+        wrap.append(head, list);
+        paint('social');
+      } else {
+        wrap.append(head, list);
+        (work.length ? work : personal).forEach((c) => list.append(contactRow(c)));
+      }
+    }
     return wrap;
   }
 
